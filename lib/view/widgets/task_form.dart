@@ -79,9 +79,12 @@ class _TaskFormState extends State<TaskForm> {
   void _saveTask() {
     if (_formKey.currentState!.validate()) {
       final title = _titleController.text.trim();
-      final taskController = Provider.of<TaskController>(context, listen: false);
+      final taskController = Provider.of<TaskController>(
+        context,
+        listen: false,
+      );
       final taskManager = Provider.of<TaskManager>(context, listen: false);
-      
+
       // Get the current date from the task manager
       final targetDate = taskManager.currentDay;
 
@@ -158,7 +161,7 @@ class _TaskFormState extends State<TaskForm> {
             SizedBox(height: AppTheme.spacing.medium),
 
             DropdownButtonFormField<TaskCategory>(
-              value: _selectedCategory,
+              initialValue: _selectedCategory,
               decoration: InputDecoration(
                 labelText: 'Category',
                 border: OutlineInputBorder(

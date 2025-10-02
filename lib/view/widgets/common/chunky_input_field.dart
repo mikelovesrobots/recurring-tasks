@@ -289,7 +289,7 @@ class _ChunkyDropdownFieldState<T> extends State<ChunkyDropdownField<T>> {
             vertical: AppTheme.spacing.small,
           ),
           child: DropdownButtonFormField<T>(
-            value: widget.value,
+            initialValue: widget.value,
             items: widget.items,
             onChanged: widget.enabled ? widget.onChanged : null,
             validator: (value) {
