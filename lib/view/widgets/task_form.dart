@@ -106,6 +106,8 @@ class _TaskFormState extends State<TaskForm> {
     }
   }
 
+  void _openRepeatMenu() {}
+
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
@@ -185,7 +187,22 @@ class _TaskFormState extends State<TaskForm> {
                 }
               },
             ),
-            SizedBox(height: AppTheme.spacing.large),
+            SizedBox(height: AppTheme.spacing.medium),
+
+            InkWell(
+              onTap: _openRepeatMenu,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.calendar_today, size: 18),
+
+                  // Icon(Icons.date_range, size: 18),
+                  SizedBox(width: 6),
+                  Text('No Repeat'),
+                ],
+              ),
+            ),
+            SizedBox(height: AppTheme.spacing.medium),
 
             ChunkyButton(
               text: 'Create Task',
