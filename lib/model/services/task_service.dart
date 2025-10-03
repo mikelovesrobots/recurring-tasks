@@ -61,8 +61,8 @@ class TaskService {
     debugPrint('TaskService: Found day record: ${day.id}');
     debugPrint('TaskService: Number of tasks in day: ${day.dailyTasks.length}');
 
-    // Generate recurring tasks for this day
-    await _generateRecurringTasksForDay(day, date);
+    // Generate missing recurring tasks for this day
+    await _generateMissingRecurringTasksForDay(day, date);
 
     debugPrint('TaskService: Returning ${day.dailyTasks.length} tasks');
     for (var task in day.dailyTasks) {
@@ -71,53 +71,84 @@ class TaskService {
     return day.dailyTasks;
   }
 
-  static Future<void> _generateRecurringTasksForDay(
+  static Future<void> _generateMissingRecurringTasksForDay(
     Day day,
     DateTime date,
   ) async {
     try {
-      final recurringDefs = await RecurringTaskDefinitionService.getAll();
-      debugPrint('RecurringService: found ${recurringDefs.length} definitions');
+      final recurringDefs = await _loadRecurringTaskDefinitions();
 
       for (final def in recurringDefs) {
-        if (TaskService.occursOnDate(def, date)) {
-          final recurringTaskId = TaskService.recurringTaskIdFor(def, date);
-
-          // Check if task already exists (idempotence)
-          final existingTask =
-              day.dailyTasks
-                  .where(
-                    (task) =>
-                        task.id == recurringTaskId ||
-                        (task.recurringTaskDefinitionId == def.id),
-                  )
-                  .toList();
-
-          if (existingTask.isEmpty) {
-            debugPrint(
-              'RecurringService: Generating task for ${def.title} on $date',
-            );
-            final newTask = TaskService.buildTaskFromRecurring(def, date);
-
-            // Add to day
-            day.dailyTasks.add(newTask);
-            await DayService.saveDay(day);
-
-            // Also save to TaskService
-            await TaskService.saveTask(newTask);
-
-            debugPrint('RecurringService: Generated task ${newTask.id}');
-          } else {
-            debugPrint(
-              'RecurringService: Task for ${def.title} already exists, skipping',
-            );
-          }
+        if (_shouldGenerateTaskForDefinition(def, date)) {
+          await _generateTaskIfNotExists(day, def, date);
         }
       }
     } catch (e) {
       // If recurring task service is not available (e.g., in tests), silently skip
       debugPrint('RecurringService: Skipping recurring task generation: $e');
     }
+  }
+
+  static Future<List<RecurringTaskDefinition>>
+  _loadRecurringTaskDefinitions() async {
+    final recurringDefs = await RecurringTaskDefinitionService.getAll();
+    debugPrint('RecurringService: found ${recurringDefs.length} definitions');
+    return recurringDefs;
+  }
+
+  static bool _shouldGenerateTaskForDefinition(
+    RecurringTaskDefinition def,
+    DateTime date,
+  ) {
+    return TaskService.occursOnDate(def, date);
+  }
+
+  static Future<void> _generateTaskIfNotExists(
+    Day day,
+    RecurringTaskDefinition def,
+    DateTime date,
+  ) async {
+    if (_hasExistingRecurringTask(day, def, date)) {
+      debugPrint(
+        'RecurringService: Task for ${def.title} already exists, skipping',
+      );
+      return;
+    }
+
+    await _createAndSaveRecurringTask(day, def, date);
+  }
+
+  static bool _hasExistingRecurringTask(
+    Day day,
+    RecurringTaskDefinition def,
+    DateTime date,
+  ) {
+    final recurringTaskId = TaskService.recurringTaskIdFor(def, date);
+
+    return day.dailyTasks.any(
+      (task) =>
+          task.id == recurringTaskId ||
+          task.recurringTaskDefinitionId == def.id,
+    );
+  }
+
+  static Future<void> _createAndSaveRecurringTask(
+    Day day,
+    RecurringTaskDefinition def,
+    DateTime date,
+  ) async {
+    debugPrint('RecurringService: Generating task for ${def.title} on $date');
+
+    final newTask = TaskService.buildTaskFromRecurring(def, date);
+
+    // Add to day
+    day.dailyTasks.add(newTask);
+    await DayService.saveDay(day);
+
+    // Also save to TaskService
+    await TaskService.saveTask(newTask);
+
+    debugPrint('RecurringService: Generated task ${newTask.id}');
   }
 
   static Future<List<Task>> getCurrentDayTasks() async {
