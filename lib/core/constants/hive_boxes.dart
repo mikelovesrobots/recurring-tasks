@@ -3,3 +3,4 @@ const String petBox = 'pets';
 const String dayBox = 'days';
 const String settingsBox = 'settings';
 const String rainbowStonesBox = 'rainbow_stones';
+const String recurringTaskDefinitionBox = 'recurringTaskDefinitions';
