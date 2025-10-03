@@ -1,6 +1,7 @@
 import 'package:birdo/core/services/date_time_service.dart';
 import 'package:birdo/model/entities/day.dart';
 import 'package:birdo/model/entities/task.dart';
+import 'package:birdo/model/entities/recurring_task_definition.dart';
 import 'package:flutter_test/flutter_test.dart';
 import '../helpers/service_locator_test_helper.dart';
 
@@ -71,7 +72,7 @@ void main() {
   setUpAll(() async {
     await ServiceLocatorTestHelper.initialize();
   });
-  
+
   group('Day Model Tests', () {
     late Day testDay;
     late TestDateTimeService testDateTimeService;
@@ -285,6 +286,57 @@ void main() {
       expect(testDay.dailyTasks.length, equals(2));
       expect(testDay.dailyTasks[0].title, equals('Task 1'));
       expect(testDay.dailyTasks[1].title, equals('Task 2'));
+    });
+
+    test('hasRecurringTaskFor correctly identifies recurring tasks', () {
+      expect(testDay.dailyTasks, isEmpty);
+
+      // Create a recurring task definition
+      final recurringDef = RecurringTaskDefinition.create(
+        title: 'Daily Exercise',
+        energyReward: 5,
+        category: TaskCategory.exercise,
+        rrule: 'RRULE:FREQ=DAILY',
+        startDate: DateTime(2023, 1, 1),
+      );
+
+      // Initially, day has no recurring tasks for this definition
+      expect(testDay.hasRecurringTaskFor(recurringDef), isFalse);
+
+      // Add a task without recurringTaskDefinitionId
+      final regularTask = Task.create(
+        title: 'Regular Task',
+        energyReward: 3,
+        category: TaskCategory.productivity,
+      );
+      testDay.dailyTasks.add(regularTask);
+
+      // Still no recurring task for this definition
+      expect(testDay.hasRecurringTaskFor(recurringDef), isFalse);
+
+      // Add a task with matching recurringTaskDefinitionId
+      final recurringTask = Task(
+        id: 'recurring-task',
+        title: 'Daily Exercise',
+        energyReward: 5,
+        category: TaskCategory.exercise,
+        recurringTaskDefinitionId: recurringDef.id,
+      );
+      testDay.dailyTasks.add(recurringTask);
+
+      // Now day has a recurring task for this definition
+      expect(testDay.hasRecurringTaskFor(recurringDef), isTrue);
+
+      // Test with different recurring definition
+      final differentDef = RecurringTaskDefinition.create(
+        title: 'Weekly Meeting',
+        energyReward: 2,
+        category: TaskCategory.productivity,
+        rrule: 'RRULE:FREQ=WEEKLY',
+        startDate: DateTime(2023, 1, 1),
+      );
+
+      expect(testDay.hasRecurringTaskFor(differentDef), isFalse);
     });
   });
 }

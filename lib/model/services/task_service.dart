@@ -124,12 +124,8 @@ class TaskService {
     DateTime date,
   ) {
     final recurringTaskId = TaskService.recurringTaskIdFor(def, date);
-
-    return day.dailyTasks.any(
-      (task) =>
-          task.id == recurringTaskId ||
-          task.recurringTaskDefinitionId == def.id,
-    );
+    return day.dailyTasks.any((task) => task.id == recurringTaskId) ||
+        day.hasRecurringTaskFor(def);
   }
 
   static Future<void> _createAndSaveRecurringTask(
@@ -143,10 +139,8 @@ class TaskService {
 
     // Add to day
     day.dailyTasks.add(newTask);
-    await DayService.saveDay(day);
-
-    // Also save to TaskService
     await TaskService.saveTask(newTask);
+    await DayService.saveDay(day);
 
     debugPrint('RecurringService: Generated task ${newTask.id}');
   }
