@@ -4,6 +4,7 @@ import 'package:birdo/model/entities/pet.dart';
 import 'package:birdo/model/entities/pet_energy.dart';
 import 'package:birdo/model/entities/rainbow_stones.dart';
 import 'package:birdo/model/entities/task.dart';
+import 'package:birdo/model/entities/recurring_task_definition.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:mockito/mockito.dart';
 
@@ -156,6 +157,26 @@ class TestFactory {
       totalEnergyEarned: totalEnergyEarned,
       fullEnergyDays: fullEnergyDays,
       dateTimeService: ServiceLocatorTestHelper.mockDateTimeService,
+    );
+  }
+
+  // Create a test recurring task definition
+  static RecurringTaskDefinition createTestRecurringTaskDefinition({
+    String? id,
+    String title = 'Test Recurring Task',
+    int energyReward = 5,
+    TaskCategory category = TaskCategory.productivity,
+    String rrule = 'RRULE:FREQ=DAILY',
+    DateTime? startDate,
+    DateTime? endDate,
+  }) {
+    return RecurringTaskDefinition.create(
+      title: title,
+      energyReward: energyReward,
+      category: category,
+      rrule: rrule,
+      startDate: startDate ?? DateTime(2023, 1, 1),
+      endDate: endDate,
     );
   }
 }
