@@ -164,7 +164,9 @@ class _DailyCheckInModalState extends State<DailyCheckInModal> {
       // Show recurring tasks promo if conditions are met
       await RecurringTasksPromoService.showPromoIfNeeded(context);
     } catch (e) {
-      BirdoToastManager.showError(context, message: 'Failed to check in: $e');
+      if (context.mounted) {
+        BirdoToastManager.showError(context, message: 'Failed to check in: $e');
+      }
     } finally {
       if (mounted) {
         setState(() {

@@ -27,6 +27,9 @@ class RecurringTasksPromoService {
       if (recurringDefs.isEmpty && !hasDismissedPromo) {
         debugPrint('RecurringTasksPromoService: Showing promo dialog');
 
+        // Check if context is still mounted after async operations
+        if (!context.mounted) return;
+
         final result = await showDialog<PromoResult>(
           context: context,
           builder:
