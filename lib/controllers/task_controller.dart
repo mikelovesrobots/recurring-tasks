@@ -99,8 +99,8 @@ class TaskController extends BaseController {
     await _taskManager.deleteTask(taskId, date: date);
   }
 
-  /// Create a new recurring task definition
-  Future<void> createRecurringTaskDefinition(
+  /// Create a new recurring task definition and refresh the task list
+  Future<void> createRecurringTaskAndRefresh(
     String title,
     int energyReward,
     TaskCategory category,

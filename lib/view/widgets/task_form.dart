@@ -221,7 +221,7 @@ class _TaskFormState extends State<TaskForm> {
           _selectedDays,
           targetDate,
         );
-        taskController.createRecurringTaskDefinition(
+        taskController.createRecurringTaskAndRefresh(
           title,
           _TaskFormConstants
               .recurringTaskDefaultEnergyReward, // Default energy reward
