@@ -9,6 +9,103 @@ import 'package:provider/provider.dart';
 
 enum RecurrenceOption { none, daily, weekdays, custom }
 
+class RecurrenceUtils {
+  static String getRRule(RecurrenceOption option, Set<int> selectedDays) {
+    switch (option) {
+      case RecurrenceOption.none:
+        return '';
+      case RecurrenceOption.daily:
+        return 'RRULE:FREQ=DAILY';
+      case RecurrenceOption.weekdays:
+        return 'RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR';
+      case RecurrenceOption.custom:
+        if (selectedDays.isEmpty) {
+          return '';
+        }
+        final dayNames = selectedDays.map((day) => getDayName(day)).join(',');
+        return 'RRULE:FREQ=WEEKLY;BYDAY=$dayNames';
+    }
+  }
+
+  static String getDayName(int day) {
+    switch (day) {
+      case 1:
+        return 'MO';
+      case 2:
+        return 'TU';
+      case 3:
+        return 'WE';
+      case 4:
+        return 'TH';
+      case 5:
+        return 'FR';
+      case 6:
+        return 'SA';
+      case 7:
+        return 'SU';
+      default:
+        return '';
+    }
+  }
+
+  static String getDisplayName(RecurrenceOption option) {
+    switch (option) {
+      case RecurrenceOption.none:
+        return 'None';
+      case RecurrenceOption.daily:
+        return 'Daily';
+      case RecurrenceOption.weekdays:
+        return 'Weekdays';
+      case RecurrenceOption.custom:
+        return 'Custom';
+    }
+  }
+
+  static String getButtonText(RecurrenceOption option) {
+    if (option == RecurrenceOption.none) {
+      return 'Create Task';
+    } else {
+      return 'Create Tasks';
+    }
+  }
+
+  static String getDayDisplayName(int day) {
+    switch (day) {
+      case 1:
+        return 'Mon';
+      case 2:
+        return 'Tue';
+      case 3:
+        return 'Wed';
+      case 4:
+        return 'Thu';
+      case 5:
+        return 'Fri';
+      case 6:
+        return 'Sat';
+      case 7:
+        return 'Sun';
+      default:
+        return '';
+    }
+  }
+}
+
+class TaskUtils {
+  static String getCategoryName(TaskCategory category) {
+    switch (category) {
+      case TaskCategory.selfCare:
+        return 'Self Care';
+      case TaskCategory.productivity:
+        return 'Productivity';
+      case TaskCategory.exercise:
+        return 'Exercise';
+      case TaskCategory.mindfulness:
+        return 'Mindfulness';
+    }
+  }
+}
+
 class TaskFormDialog extends StatelessWidget {
   const TaskFormDialog({super.key});
 
@@ -50,65 +147,6 @@ class _TaskFormState extends State<TaskForm> {
   void dispose() {
     _titleController.dispose();
     super.dispose();
-  }
-
-  String _getRecurrenceRRule(RecurrenceOption option) {
-    switch (option) {
-      case RecurrenceOption.none:
-        return '';
-      case RecurrenceOption.daily:
-        return 'RRULE:FREQ=DAILY';
-      case RecurrenceOption.weekdays:
-        return 'RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR';
-      case RecurrenceOption.custom:
-        if (_selectedDays.isEmpty) {
-          return '';
-        }
-        final dayNames = _selectedDays.map((day) => _getDayName(day)).join(',');
-        return 'RRULE:FREQ=WEEKLY;BYDAY=$dayNames';
-    }
-  }
-
-  String _getDayName(int day) {
-    switch (day) {
-      case 1:
-        return 'MO';
-      case 2:
-        return 'TU';
-      case 3:
-        return 'WE';
-      case 4:
-        return 'TH';
-      case 5:
-        return 'FR';
-      case 6:
-        return 'SA';
-      case 7:
-        return 'SU';
-      default:
-        return '';
-    }
-  }
-
-  String _getRecurrenceDisplayName(RecurrenceOption option) {
-    switch (option) {
-      case RecurrenceOption.none:
-        return 'None';
-      case RecurrenceOption.daily:
-        return 'Daily';
-      case RecurrenceOption.weekdays:
-        return 'Weekdays';
-      case RecurrenceOption.custom:
-        return 'Custom';
-    }
-  }
-
-  String _getButtonText() {
-    if (_selectedRecurrence == RecurrenceOption.none) {
-      return 'Create Task';
-    } else {
-      return 'Create Tasks';
-    }
   }
 
   void _showCustomDaySelection() async {
@@ -154,7 +192,10 @@ class _TaskFormState extends State<TaskForm> {
         // Create recurring task definition
         final taskManager = Provider.of<TaskManager>(context, listen: false);
         final targetDate = taskManager.currentDay;
-        final rrule = _getRecurrenceRRule(_selectedRecurrence);
+        final rrule = RecurrenceUtils.getRRule(
+          _selectedRecurrence,
+          _selectedDays,
+        );
         taskController.createRecurringTaskDefinition(
           title,
           5, // Default energy reward
@@ -250,7 +291,7 @@ class _TaskFormState extends State<TaskForm> {
                   TaskCategory.values.map((category) {
                     return DropdownMenuItem(
                       value: category,
-                      child: Text(_getCategoryName(category)),
+                      child: Text(TaskUtils.getCategoryName(category)),
                     );
                   }).toList(),
               onChanged: (value) {
@@ -277,7 +318,7 @@ class _TaskFormState extends State<TaskForm> {
                   RecurrenceOption.values.map((option) {
                     return DropdownMenuItem(
                       value: option,
-                      child: Text(_getRecurrenceDisplayName(option)),
+                      child: Text(RecurrenceUtils.getDisplayName(option)),
                     );
                   }).toList(),
               onChanged: (value) {
@@ -296,7 +337,7 @@ class _TaskFormState extends State<TaskForm> {
             SizedBox(height: AppTheme.spacing.medium),
 
             ChunkyButton(
-              text: _getButtonText(),
+              text: RecurrenceUtils.getButtonText(_selectedRecurrence),
               onPressed: _saveTask,
               type: ButtonType.primary,
               isFullWidth: true,
@@ -305,19 +346,6 @@ class _TaskFormState extends State<TaskForm> {
         ),
       ),
     );
-  }
-
-  String _getCategoryName(TaskCategory category) {
-    switch (category) {
-      case TaskCategory.selfCare:
-        return 'Self Care';
-      case TaskCategory.productivity:
-        return 'Productivity';
-      case TaskCategory.exercise:
-        return 'Exercise';
-      case TaskCategory.mindfulness:
-        return 'Mindfulness';
-    }
   }
 }
 
@@ -360,7 +388,7 @@ class _CustomDaySelectionDialogState extends State<CustomDaySelectionDialog> {
               children: [
                 for (int day = 1; day <= 7; day++)
                   FilterChip(
-                    label: Text(_getDayDisplayName(day)),
+                    label: Text(RecurrenceUtils.getDayDisplayName(day)),
                     selected: _selectedDays.contains(day),
                     onSelected: (selected) {
                       setState(() {
@@ -392,27 +420,6 @@ class _CustomDaySelectionDialogState extends State<CustomDaySelectionDialog> {
         ),
       ),
     );
-  }
-
-  String _getDayDisplayName(int day) {
-    switch (day) {
-      case 1:
-        return 'Mon';
-      case 2:
-        return 'Tue';
-      case 3:
-        return 'Wed';
-      case 4:
-        return 'Thu';
-      case 5:
-        return 'Fri';
-      case 6:
-        return 'Sat';
-      case 7:
-        return 'Sun';
-      default:
-        return '';
-    }
   }
 }
 
