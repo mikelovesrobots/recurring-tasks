@@ -9,6 +9,11 @@ import 'package:provider/provider.dart';
 
 enum RecurrenceOption { none, daily, weekdays, custom }
 
+class _TaskFormConstants {
+  static const int defaultEnergyReward = 5;
+  static const int recurringTaskDefaultEnergyReward = 7;
+}
+
 class _RecurrenceUtils {
   static String getRRule(RecurrenceOption option, Set<int> selectedDays) {
     switch (option) {
@@ -184,7 +189,7 @@ class _TaskFormState extends State<TaskForm> {
 
         taskController.createTask(
           title,
-          5, // Default energy reward
+          _TaskFormConstants.defaultEnergyReward, // Default energy reward
           _selectedCategory,
           date: targetDate,
         );
@@ -198,7 +203,8 @@ class _TaskFormState extends State<TaskForm> {
         );
         taskController.createRecurringTaskDefinition(
           title,
-          5, // Default energy reward
+          _TaskFormConstants
+              .recurringTaskDefaultEnergyReward, // Default energy reward
           _selectedCategory,
           rrule,
           startDate: targetDate,
