@@ -66,11 +66,16 @@ class _RecurrenceUtils {
     }
   }
 
-  static String getButtonText(RecurrenceOption option) {
-    if (option == RecurrenceOption.none) {
-      return 'Create Task';
-    } else {
-      return 'Create Tasks';
+  static String getHeaderText(RecurrenceOption option, String? dateText) {
+    switch (option) {
+      case RecurrenceOption.none:
+        return 'Add Task for $dateText';
+      case RecurrenceOption.daily:
+        return 'Add Daily Task';
+      case RecurrenceOption.weekdays:
+        return 'Add Weekday Task';
+      case RecurrenceOption.custom:
+        return 'Add Custom Repeating Task';
     }
   }
 
@@ -253,10 +258,16 @@ class _TaskFormState extends State<TaskForm> {
                     dateText =
                         '${currentDay.year}-${currentDay.month.toString().padLeft(2, '0')}-${currentDay.day.toString().padLeft(2, '0')}';
                   }
-                  headerText = 'Add Task for $dateText';
+                  headerText = _RecurrenceUtils.getHeaderText(
+                    _selectedRecurrence,
+                    dateText,
+                  );
                 } else {
-                  // Show generic text for recurring tasks
-                  headerText = 'Add Repeating Tasks';
+                  // Show specific text for recurring tasks
+                  headerText = _RecurrenceUtils.getHeaderText(
+                    _selectedRecurrence,
+                    null,
+                  );
                 }
 
                 return Text(
@@ -350,7 +361,7 @@ class _TaskFormState extends State<TaskForm> {
             SizedBox(height: AppTheme.spacing.medium),
 
             ChunkyButton(
-              text: _RecurrenceUtils.getButtonText(_selectedRecurrence),
+              text: 'Create Task',
               onPressed: _saveTask,
               type: ButtonType.primary,
               isFullWidth: true,
