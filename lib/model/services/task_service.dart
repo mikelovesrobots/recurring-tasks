@@ -1,9 +1,13 @@
 import 'package:birdo/core/constants/hive_boxes.dart';
 import 'package:birdo/core/services/service_locator.dart';
+import 'package:birdo/model/entities/day.dart';
 import 'package:birdo/model/entities/task.dart';
+import 'package:birdo/model/entities/recurring_task_definition.dart';
 import 'package:birdo/model/services/day_service.dart';
+import 'package:birdo/model/services/recurring_task_definition_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hive_ce/hive.dart';
+import 'package:rrule/rrule.dart';
 
 class TaskService {
   static bool _testMode = false;
@@ -57,16 +61,88 @@ class TaskService {
     debugPrint('TaskService: Found day record: ${day.id}');
     debugPrint('TaskService: Number of tasks in day: ${day.dailyTasks.length}');
 
-    if (day.dailyTasks.isEmpty) {
-      debugPrint('TaskService: No tasks found for this day');
-      return [];
-    }
+    // Generate missing recurring tasks for this day
+    await _generateMissingRecurringTasksForDay(day, date);
 
     debugPrint('TaskService: Returning ${day.dailyTasks.length} tasks');
     for (var task in day.dailyTasks) {
       debugPrint('TaskService: Task: ${task.title} (${task.id})');
     }
     return day.dailyTasks;
+  }
+
+  static Future<void> _generateMissingRecurringTasksForDay(
+    Day day,
+    DateTime date,
+  ) async {
+    try {
+      final recurringDefs = await _loadRecurringTaskDefinitions();
+
+      for (final def in recurringDefs) {
+        if (_shouldGenerateTaskForDefinition(def, date)) {
+          await _generateTaskIfNotExists(day, def, date);
+        }
+      }
+    } catch (e) {
+      // If recurring task service is not available (e.g., in tests), silently skip
+      debugPrint('RecurringService: Skipping recurring task generation: $e');
+    }
+  }
+
+  static Future<List<RecurringTaskDefinition>>
+  _loadRecurringTaskDefinitions() async {
+    final recurringDefs = await RecurringTaskDefinitionService.getAll();
+    debugPrint('RecurringService: found ${recurringDefs.length} definitions');
+    return recurringDefs;
+  }
+
+  static bool _shouldGenerateTaskForDefinition(
+    RecurringTaskDefinition def,
+    DateTime date,
+  ) {
+    return TaskService.occursOnDate(def, date);
+  }
+
+  static Future<void> _generateTaskIfNotExists(
+    Day day,
+    RecurringTaskDefinition def,
+    DateTime date,
+  ) async {
+    if (_hasExistingRecurringTask(day, def, date)) {
+      debugPrint(
+        'RecurringService: Task for ${def.title} already exists, skipping',
+      );
+      return;
+    }
+
+    await _createAndSaveRecurringTask(day, def, date);
+  }
+
+  static bool _hasExistingRecurringTask(
+    Day day,
+    RecurringTaskDefinition def,
+    DateTime date,
+  ) {
+    final recurringTaskId = TaskService.recurringTaskIdFor(def, date);
+    return day.dailyTasks.any((task) => task.id == recurringTaskId) ||
+        day.hasRecurringTaskFor(def);
+  }
+
+  static Future<void> _createAndSaveRecurringTask(
+    Day day,
+    RecurringTaskDefinition def,
+    DateTime date,
+  ) async {
+    debugPrint('RecurringService: Generating task for ${def.title} on $date');
+
+    final newTask = TaskService.buildTaskFromRecurring(def, date);
+
+    // Add to day
+    day.dailyTasks.add(newTask);
+    await TaskService.saveTask(newTask);
+    await DayService.saveDay(day);
+
+    debugPrint('RecurringService: Generated task ${newTask.id}');
   }
 
   static Future<List<Task>> getCurrentDayTasks() async {
@@ -150,5 +226,48 @@ class TaskService {
 
     final box = _getBox();
     await box.delete(task.id);
+  }
+
+  static bool occursOnDate(RecurringTaskDefinition def, DateTime date) {
+    final targetDate = DateTime(date.year, date.month, date.day).toUtc();
+
+    var rule = RecurrenceRule.fromString(def.rrule);
+    if (def.endDate != null) {
+      rule = rule.copyWith(until: def.endDate!.toUtc());
+    }
+
+    // Check if the rule generates any instances on the target date
+    final instances = rule.getInstances(
+      start: def.startDate.toUtc(),
+      before: targetDate.add(const Duration(days: 2)).toUtc(),
+      includeBefore: false,
+    );
+
+    return instances.any(
+      (dt) =>
+          dt.year == targetDate.year &&
+          dt.month == targetDate.month &&
+          dt.day == targetDate.day,
+    );
+  }
+
+  static String recurringTaskIdFor(RecurringTaskDefinition def, DateTime date) {
+    final dayId = ServiceLocator.dateTimeService.generateDayId(date);
+    return 'r_${def.id}_$dayId';
+  }
+
+  static Task buildTaskFromRecurring(
+    RecurringTaskDefinition def,
+    DateTime date,
+  ) {
+    final deterministicId = recurringTaskIdFor(def, date);
+    return Task(
+      id: deterministicId,
+      title: def.title,
+      energyReward: def.energyReward,
+      category: def.category,
+      createdDate: date,
+      recurringTaskDefinitionId: def.id,
+    );
   }
 }

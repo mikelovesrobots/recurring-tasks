@@ -1,5 +1,6 @@
 import 'package:birdo/core/services/service_locator.dart';
 import 'package:birdo/model/entities/task.dart';
+import 'package:birdo/model/entities/recurring_task_definition.dart';
 import 'package:hive_ce/hive.dart';
 
 part 'day.g.dart';
@@ -96,6 +97,11 @@ class Day extends HiveObject {
 
   String getDateString() {
     return '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+  }
+
+  /// Returns true if this day already has a task for the given recurring task definition
+  bool hasRecurringTaskFor(RecurringTaskDefinition def) {
+    return dailyTasks.any((task) => task.recurringTaskDefinitionId == def.id);
   }
 
   void printDebug() {

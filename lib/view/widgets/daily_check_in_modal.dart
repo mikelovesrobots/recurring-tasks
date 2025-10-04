@@ -1,5 +1,6 @@
 import 'package:birdo/model/entities/pet.dart';
 import 'package:birdo/model/managers/pet_manager.dart';
+import 'package:birdo/model/services/recurring_tasks_promo_service.dart';
 import 'package:birdo/view/widgets/common/birdo_toast.dart';
 import 'package:birdo/view/widgets/common/chunky_button.dart';
 import 'package:flutter/material.dart';
@@ -159,12 +160,19 @@ class _DailyCheckInModalState extends State<DailyCheckInModal> {
         context,
         message: 'Check-in successful! You earned 5 Rainbow Stones!',
       );
+
+      // Show recurring tasks promo if conditions are met
+      await RecurringTasksPromoService.showPromoIfNeeded(context);
     } catch (e) {
-      BirdoToastManager.showError(context, message: 'Failed to check in: $e');
+      if (context.mounted) {
+        BirdoToastManager.showError(context, message: 'Failed to check in: $e');
+      }
     } finally {
-      setState(() {
-        _isCheckingIn = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isCheckingIn = false;
+        });
+      }
     }
   }
 

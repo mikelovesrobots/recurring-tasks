@@ -6,6 +6,7 @@ import 'package:birdo/core/theme/penguino_colors.dart';
 import 'package:birdo/model/entities/day.dart';
 import 'package:birdo/model/entities/pet.dart';
 import 'package:birdo/model/entities/rainbow_stones.dart';
+import 'package:birdo/model/entities/recurring_task_definition.dart';
 import 'package:birdo/model/entities/task.dart';
 import 'package:birdo/model/entities/user.dart';
 import 'package:birdo/model/managers/day_manager.dart';
@@ -464,6 +465,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       // Clear all data
       await Hive.box<Pet>(petBox).clear();
       await Hive.box<Task>(taskBox).clear();
+      await Hive.box<RecurringTaskDefinition>(
+        recurringTaskDefinitionBox,
+      ).clear();
       await Hive.box<Day>(dayBox).clear();
       await Hive.box<RainbowStones>(rainbowStonesBox).clear();
       await Hive.box(settingsBox).clear();

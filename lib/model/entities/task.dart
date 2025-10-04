@@ -25,6 +25,9 @@ class Task extends HiveObject {
   @HiveField(7)
   final DateTime createdDate;
 
+  @HiveField(8)
+  String? recurringTaskDefinitionId;
+
   Task({
     required this.id,
     required this.title,
@@ -33,12 +36,14 @@ class Task extends HiveObject {
     this.completedAt,
     required this.category,
     DateTime? createdDate,
+    this.recurringTaskDefinitionId,
   }) : createdDate = createdDate ?? DateTime.now();
 
   factory Task.create({
     required String title,
     required int energyReward,
     required TaskCategory category,
+    String? recurringTaskDefinitionId,
   }) {
     final now = DateTime.now();
     return Task(
@@ -47,6 +52,7 @@ class Task extends HiveObject {
       energyReward: energyReward,
       category: category,
       createdDate: now,
+      recurringTaskDefinitionId: recurringTaskDefinitionId,
     );
   }
 

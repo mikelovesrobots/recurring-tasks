@@ -10,6 +10,7 @@ import 'package:birdo/hive_registrar.g.dart';
 import 'package:birdo/model/entities/day.dart';
 import 'package:birdo/model/entities/pet.dart';
 import 'package:birdo/model/entities/rainbow_stones.dart';
+import 'package:birdo/model/entities/recurring_task_definition.dart';
 import 'package:birdo/model/entities/task.dart';
 import 'package:birdo/model/entities/user.dart';
 import 'package:birdo/model/managers/day_manager.dart';
@@ -65,6 +66,9 @@ Future<void> main() async {
     if (Hive.isBoxOpen(userBoxName)) {
       await Hive.box(userBoxName).close();
     }
+    if (Hive.isBoxOpen(recurringTaskDefinitionBox)) {
+      await Hive.box(recurringTaskDefinitionBox).close();
+    }
 
     // Open all boxes
     await Hive.openBox<Task>(taskBox);
@@ -73,6 +77,7 @@ Future<void> main() async {
     await Hive.openBox<RainbowStones>(rainbowStonesBox);
     await Hive.openBox(settingsBox);
     await Hive.openBox<User>(userBoxName);
+    await Hive.openBox<RecurringTaskDefinition>(recurringTaskDefinitionBox);
   } catch (e) {
     debugPrint('Error opening Hive boxes: $e');
   }
