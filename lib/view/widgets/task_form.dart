@@ -20,38 +20,10 @@ class TaskFormDialog extends StatelessWidget {
 
       child: Padding(
         padding: const EdgeInsets.all(16.0),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Consumer<TaskManager>(
-              builder: (context, taskManager, child) {
-                String dateText = 'Today';
-
-                final now = DateTime.now();
-                final currentDay = taskManager.currentDay;
-                if (currentDay.year != now.year ||
-                    currentDay.month != now.month ||
-                    currentDay.day != now.day) {
-                  dateText =
-                      '${currentDay.year}-${currentDay.month.toString().padLeft(2, '0')}-${currentDay.day.toString().padLeft(2, '0')}';
-                }
-
-                return Text(
-                  'Add Task for $dateText',
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
-                );
-              },
-            ),
-            const SizedBox(height: 16),
-            TaskForm(
-              onTaskAdded: () {
-                Navigator.of(context).pop();
-              },
-            ),
-          ],
+        child: TaskForm(
+          onTaskAdded: () {
+            Navigator.of(context).pop();
+          },
         ),
       ),
     );
@@ -214,19 +186,27 @@ class _TaskFormState extends State<TaskForm> {
           children: [
             Consumer<TaskManager>(
               builder: (context, taskManager, child) {
-                String dateText = 'Today';
+                String headerText;
 
-                final now = DateTime.now();
-                final currentDay = taskManager.currentDay;
-                if (currentDay.year != now.year ||
-                    currentDay.month != now.month ||
-                    currentDay.day != now.day) {
-                  dateText =
-                      '${currentDay.year}-${currentDay.month.toString().padLeft(2, '0')}-${currentDay.day.toString().padLeft(2, '0')}';
+                if (_selectedRecurrence == RecurrenceOption.none) {
+                  // Show date for single tasks
+                  String dateText = 'Today';
+                  final now = DateTime.now();
+                  final currentDay = taskManager.currentDay;
+                  if (currentDay.year != now.year ||
+                      currentDay.month != now.month ||
+                      currentDay.day != now.day) {
+                    dateText =
+                        '${currentDay.year}-${currentDay.month.toString().padLeft(2, '0')}-${currentDay.day.toString().padLeft(2, '0')}';
+                  }
+                  headerText = 'Add Task for $dateText';
+                } else {
+                  // Show generic text for recurring tasks
+                  headerText = 'Add Repeating Tasks';
                 }
 
                 return Text(
-                  'Add Task for $dateText',
+                  headerText,
                   style: AppTheme.typography.h5.copyWith(
                     fontWeight: FontWeight.bold,
                     color: AppTheme.colors.primary,
