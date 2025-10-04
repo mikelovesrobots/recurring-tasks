@@ -6,6 +6,7 @@ import 'package:birdo/view/widgets/common/chunky_button.dart';
 import 'package:birdo/view/widgets/common/chunky_card.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:rrule/rrule.dart';
 
 enum RecurrenceOption { none, daily, weekdays, weekly, custom }
 
@@ -24,44 +25,34 @@ class _RecurrenceUtils {
       case RecurrenceOption.none:
         return '';
       case RecurrenceOption.daily:
-        return 'RRULE:FREQ=DAILY';
+        return RecurrenceRule(frequency: Frequency.daily).toString();
       case RecurrenceOption.weekdays:
-        return 'RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR';
+        return RecurrenceRule(
+          frequency: Frequency.weekly,
+          byWeekDays: [
+            ByWeekDayEntry(DateTime.monday),
+            ByWeekDayEntry(DateTime.tuesday),
+            ByWeekDayEntry(DateTime.wednesday),
+            ByWeekDayEntry(DateTime.thursday),
+            ByWeekDayEntry(DateTime.friday),
+          ],
+        ).toString();
       case RecurrenceOption.weekly:
         if (currentDay == null) {
           return '';
         }
-        // Get the day of the week (1=Monday, 7=Sunday)
-        final dayOfWeek = currentDay.weekday;
-        final dayName = getDayName(dayOfWeek);
-        return 'RRULE:FREQ=WEEKLY;BYDAY=$dayName';
+        return RecurrenceRule(
+          frequency: Frequency.weekly,
+          byWeekDays: [ByWeekDayEntry(currentDay.weekday)],
+        ).toString();
       case RecurrenceOption.custom:
         if (selectedDays.isEmpty) {
           return '';
         }
-        final dayNames = selectedDays.map((day) => getDayName(day)).join(',');
-        return 'RRULE:FREQ=WEEKLY;BYDAY=$dayNames';
-    }
-  }
-
-  static String getDayName(int day) {
-    switch (day) {
-      case 1:
-        return 'MO';
-      case 2:
-        return 'TU';
-      case 3:
-        return 'WE';
-      case 4:
-        return 'TH';
-      case 5:
-        return 'FR';
-      case 6:
-        return 'SA';
-      case 7:
-        return 'SU';
-      default:
-        return '';
+        return RecurrenceRule(
+          frequency: Frequency.weekly,
+          byWeekDays: selectedDays.map((day) => ByWeekDayEntry(day)).toList(),
+        ).toString();
     }
   }
 
