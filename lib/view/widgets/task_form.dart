@@ -7,7 +7,7 @@ import 'package:birdo/view/widgets/common/chunky_card.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-enum RecurrenceOption { none, daily, weekdays, custom }
+enum RecurrenceOption { none, daily, weekdays, weekly, custom }
 
 class _TaskFormConstants {
   static const int defaultEnergyReward = 5;
@@ -15,7 +15,11 @@ class _TaskFormConstants {
 }
 
 class _RecurrenceUtils {
-  static String getRRule(RecurrenceOption option, Set<int> selectedDays) {
+  static String getRRule(
+    RecurrenceOption option,
+    Set<int> selectedDays,
+    DateTime? currentDay,
+  ) {
     switch (option) {
       case RecurrenceOption.none:
         return '';
@@ -23,6 +27,14 @@ class _RecurrenceUtils {
         return 'RRULE:FREQ=DAILY';
       case RecurrenceOption.weekdays:
         return 'RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR';
+      case RecurrenceOption.weekly:
+        if (currentDay == null) {
+          return '';
+        }
+        // Get the day of the week (1=Monday, 7=Sunday)
+        final dayOfWeek = currentDay.weekday;
+        final dayName = getDayName(dayOfWeek);
+        return 'RRULE:FREQ=WEEKLY;BYDAY=$dayName';
       case RecurrenceOption.custom:
         if (selectedDays.isEmpty) {
           return '';
@@ -61,6 +73,8 @@ class _RecurrenceUtils {
         return 'Daily';
       case RecurrenceOption.weekdays:
         return 'Weekdays';
+      case RecurrenceOption.weekly:
+        return 'Weekly';
       case RecurrenceOption.custom:
         return 'Custom';
     }
@@ -74,6 +88,8 @@ class _RecurrenceUtils {
         return 'Add Daily Task';
       case RecurrenceOption.weekdays:
         return 'Add Weekday Task';
+      case RecurrenceOption.weekly:
+        return 'Add Weekly Task';
       case RecurrenceOption.custom:
         return 'Add Custom Repeating Task';
     }
@@ -212,6 +228,7 @@ class _TaskFormState extends State<TaskForm> {
         final rrule = _RecurrenceUtils.getRRule(
           _selectedRecurrence,
           _selectedDays,
+          targetDate,
         );
         taskController.createRecurringTaskDefinition(
           title,
