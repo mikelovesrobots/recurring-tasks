@@ -134,8 +134,9 @@ class TaskFormDialog extends StatelessWidget {
 
 class TaskForm extends StatefulWidget {
   final VoidCallback? onTaskAdded;
+  final RecurrenceOption? initialRecurrence;
 
-  const TaskForm({super.key, this.onTaskAdded});
+  const TaskForm({super.key, this.onTaskAdded, this.initialRecurrence});
 
   @override
   State<TaskForm> createState() => _TaskFormState();
@@ -145,8 +146,14 @@ class _TaskFormState extends State<TaskForm> {
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
   TaskCategory _selectedCategory = TaskCategory.productivity;
-  RecurrenceOption _selectedRecurrence = RecurrenceOption.none;
+  late RecurrenceOption _selectedRecurrence;
   Set<int> _selectedDays = <int>{}; // 1=Monday, 2=Tuesday, ..., 7=Sunday
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedRecurrence = widget.initialRecurrence ?? RecurrenceOption.none;
+  }
 
   @override
   void dispose() {
@@ -429,7 +436,14 @@ class _CustomDaySelectionDialogState extends State<CustomDaySelectionDialog> {
   }
 }
 
-void showTaskFormDialog(BuildContext context, {VoidCallback? onTaskAdded}) {
+void showTaskFormDialog(
+  BuildContext context, {
+  VoidCallback? onTaskAdded,
+  RecurrenceOption? initialRecurrence,
+}) {
+  debugPrint(
+    'showTaskFormDialog: Called with initialRecurrence: $initialRecurrence',
+  );
   showDialog(
     context: context,
     builder:
@@ -445,7 +459,10 @@ void showTaskFormDialog(BuildContext context, {VoidCallback? onTaskAdded}) {
             color: AppTheme.colors.surface,
             borderRadius: AppTheme.radius.large,
 
-            child: TaskForm(onTaskAdded: onTaskAdded),
+            child: TaskForm(
+              onTaskAdded: onTaskAdded,
+              initialRecurrence: initialRecurrence,
+            ),
           ),
         ),
   );
