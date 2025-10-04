@@ -1,8 +1,10 @@
 import 'package:birdo/controllers/base_controller.dart';
 import 'package:birdo/model/entities/task.dart';
+import 'package:birdo/model/entities/recurring_task_definition.dart';
 import 'package:birdo/model/managers/day_manager.dart';
 import 'package:birdo/model/managers/pet_manager.dart';
 import 'package:birdo/model/managers/task_manager.dart';
+import 'package:birdo/model/services/recurring_task_definition_service.dart';
 import 'package:flutter/foundation.dart';
 
 /// This controller coordinates between the TaskManager and other components
@@ -95,5 +97,34 @@ class TaskController extends BaseController {
   /// Delete a task
   Future<void> deleteTask(String taskId, {DateTime? date}) async {
     await _taskManager.deleteTask(taskId, date: date);
+  }
+
+  /// Create a new recurring task definition
+  Future<void> createRecurringTaskDefinition(
+    String title,
+    int energyReward,
+    TaskCategory category,
+    String rrule, {
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
+    final definition = RecurringTaskDefinition.create(
+      title: title,
+      energyReward: energyReward,
+      category: category,
+      rrule: rrule,
+      startDate: startDate,
+      endDate: endDate,
+    );
+
+    await RecurringTaskDefinitionService.saveRecurringTaskDefinition(
+      definition,
+    );
+    debugPrint(
+      'TaskController: Created recurring task definition: ${definition.title}',
+    );
+
+    // Refresh the task manager to pick up the new recurring task definition
+    await _taskManager.loadTasks();
   }
 }

@@ -7,6 +7,8 @@ import 'package:birdo/view/widgets/common/chunky_card.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+enum RecurrenceOption { none, daily, weekdays }
+
 class TaskFormDialog extends StatelessWidget {
   const TaskFormDialog({super.key});
 
@@ -69,11 +71,34 @@ class _TaskFormState extends State<TaskForm> {
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
   TaskCategory _selectedCategory = TaskCategory.productivity;
+  RecurrenceOption _selectedRecurrence = RecurrenceOption.none;
 
   @override
   void dispose() {
     _titleController.dispose();
     super.dispose();
+  }
+
+  String _getRecurrenceRRule(RecurrenceOption option) {
+    switch (option) {
+      case RecurrenceOption.none:
+        return '';
+      case RecurrenceOption.daily:
+        return 'RRULE:FREQ=DAILY';
+      case RecurrenceOption.weekdays:
+        return 'RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR';
+    }
+  }
+
+  String _getRecurrenceDisplayName(RecurrenceOption option) {
+    switch (option) {
+      case RecurrenceOption.none:
+        return 'None';
+      case RecurrenceOption.daily:
+        return 'Daily';
+      case RecurrenceOption.weekdays:
+        return 'Weekdays';
+    }
   }
 
   void _saveTask() {
@@ -83,18 +108,31 @@ class _TaskFormState extends State<TaskForm> {
         context,
         listen: false,
       );
-      final taskManager = Provider.of<TaskManager>(context, listen: false);
 
-      // Get the current date from the task manager
-      final targetDate = taskManager.currentDay;
+      if (_selectedRecurrence == RecurrenceOption.none) {
+        // Create regular task
+        final taskManager = Provider.of<TaskManager>(context, listen: false);
+        final targetDate = taskManager.currentDay;
 
-      // Use the task controller to create the task
-      taskController.createTask(
-        title,
-        5, // Default energy reward
-        _selectedCategory,
-        date: targetDate,
-      );
+        taskController.createTask(
+          title,
+          5, // Default energy reward
+          _selectedCategory,
+          date: targetDate,
+        );
+      } else {
+        // Create recurring task definition
+        final taskManager = Provider.of<TaskManager>(context, listen: false);
+        final targetDate = taskManager.currentDay;
+        final rrule = _getRecurrenceRRule(_selectedRecurrence);
+        taskController.createRecurringTaskDefinition(
+          title,
+          5, // Default energy reward
+          _selectedCategory,
+          rrule,
+          startDate: targetDate,
+        );
+      }
 
       _titleController.clear();
 
@@ -105,8 +143,6 @@ class _TaskFormState extends State<TaskForm> {
       Navigator.of(context).pop();
     }
   }
-
-  void _openRepeatMenu() {}
 
   @override
   Widget build(BuildContext context) {
@@ -189,23 +225,38 @@ class _TaskFormState extends State<TaskForm> {
             ),
             SizedBox(height: AppTheme.spacing.medium),
 
-            InkWell(
-              onTap: _openRepeatMenu,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.calendar_today, size: 18),
-
-                  // Icon(Icons.date_range, size: 18),
-                  SizedBox(width: 6),
-                  Text('No Repeat'),
-                ],
+            DropdownButtonFormField<RecurrenceOption>(
+              initialValue: _selectedRecurrence,
+              decoration: InputDecoration(
+                labelText: 'Repeat',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppTheme.radius.medium),
+                ),
+                filled: true,
+                fillColor: AppTheme.colors.surface,
               ),
+              items:
+                  RecurrenceOption.values.map((option) {
+                    return DropdownMenuItem(
+                      value: option,
+                      child: Text(_getRecurrenceDisplayName(option)),
+                    );
+                  }).toList(),
+              onChanged: (value) {
+                if (value != null) {
+                  setState(() {
+                    _selectedRecurrence = value;
+                  });
+                }
+              },
             ),
             SizedBox(height: AppTheme.spacing.medium),
 
             ChunkyButton(
-              text: 'Create Task',
+              text:
+                  _selectedRecurrence == RecurrenceOption.none
+                      ? 'Create Task'
+                      : 'Create Recurring Task',
               onPressed: _saveTask,
               type: ButtonType.primary,
               isFullWidth: true,
