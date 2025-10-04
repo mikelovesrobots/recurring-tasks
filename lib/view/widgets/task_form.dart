@@ -9,7 +9,7 @@ import 'package:provider/provider.dart';
 
 enum RecurrenceOption { none, daily, weekdays, custom }
 
-class RecurrenceUtils {
+class _RecurrenceUtils {
   static String getRRule(RecurrenceOption option, Set<int> selectedDays) {
     switch (option) {
       case RecurrenceOption.none:
@@ -91,7 +91,7 @@ class RecurrenceUtils {
   }
 }
 
-class TaskUtils {
+class _TaskUtils {
   static String getCategoryName(TaskCategory category) {
     switch (category) {
       case TaskCategory.selfCare:
@@ -192,7 +192,7 @@ class _TaskFormState extends State<TaskForm> {
         // Create recurring task definition
         final taskManager = Provider.of<TaskManager>(context, listen: false);
         final targetDate = taskManager.currentDay;
-        final rrule = RecurrenceUtils.getRRule(
+        final rrule = _RecurrenceUtils.getRRule(
           _selectedRecurrence,
           _selectedDays,
         );
@@ -291,7 +291,7 @@ class _TaskFormState extends State<TaskForm> {
                   TaskCategory.values.map((category) {
                     return DropdownMenuItem(
                       value: category,
-                      child: Text(TaskUtils.getCategoryName(category)),
+                      child: Text(_TaskUtils.getCategoryName(category)),
                     );
                   }).toList(),
               onChanged: (value) {
@@ -318,7 +318,7 @@ class _TaskFormState extends State<TaskForm> {
                   RecurrenceOption.values.map((option) {
                     return DropdownMenuItem(
                       value: option,
-                      child: Text(RecurrenceUtils.getDisplayName(option)),
+                      child: Text(_RecurrenceUtils.getDisplayName(option)),
                     );
                   }).toList(),
               onChanged: (value) {
@@ -337,7 +337,7 @@ class _TaskFormState extends State<TaskForm> {
             SizedBox(height: AppTheme.spacing.medium),
 
             ChunkyButton(
-              text: RecurrenceUtils.getButtonText(_selectedRecurrence),
+              text: _RecurrenceUtils.getButtonText(_selectedRecurrence),
               onPressed: _saveTask,
               type: ButtonType.primary,
               isFullWidth: true,
@@ -388,7 +388,7 @@ class _CustomDaySelectionDialogState extends State<CustomDaySelectionDialog> {
               children: [
                 for (int day = 1; day <= 7; day++)
                   FilterChip(
-                    label: Text(RecurrenceUtils.getDayDisplayName(day)),
+                    label: Text(_RecurrenceUtils.getDayDisplayName(day)),
                     selected: _selectedDays.contains(day),
                     onSelected: (selected) {
                       setState(() {
